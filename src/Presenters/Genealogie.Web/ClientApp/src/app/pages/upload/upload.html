@@ -1,0 +1,38 @@
+<main class="panel w-full max-w-md p-8">
+  <h1 class="mb-4 text-3xl font-extrabold tracking-tight">Envoyer un document</h1>
+
+  @if (store.unusable(); as message) {
+    <p role="alert">{{ message }}</p>
+    <a class="button-link mt-4 inline-block" routerLink="/">Aller à l’arbre</a>
+  } @else if (store.sent()) {
+    <p role="status">Le document est enregistré avec sa source. Vous pouvez fermer cette page.</p>
+    <a class="button-link mt-4 inline-block" routerLink="/">Aller à l’arbre</a>
+  } @else if (store.transfer(); as transfer) {
+    <dl class="flex flex-col gap-2 text-sm">
+      <div><dt class="text-muted">Document</dt><dd class="break-words font-bold">{{ transfer.title }} · {{ transfer.reference }}</dd></div>
+      <div><dt class="text-muted">Source</dt><dd class="break-words font-bold">{{ transfer.sourceTitle }}</dd></div>
+    </dl>
+
+    <input #photo type="file" accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true" (change)="choose($event)" />
+    <input #file type="file" accept="application/pdf,image/jpeg,image/png" class="sr-only" tabindex="-1" aria-hidden="true" (change)="choose($event)" />
+    <div class="mt-5 flex flex-wrap gap-2">
+      <button type="button" class="pill" [disabled]="store.sending()" (click)="photo.click()">Prendre une photo</button>
+      <button type="button" class="pill" [disabled]="store.sending()" (click)="file.click()">Choisir un fichier</button>
+    </div>
+    <p class="mt-2 text-xs text-muted">PDF, JPEG ou PNG, 8 Mo au plus. Une photo trop lourde est réduite avant l’envoi.</p>
+
+    @if (store.file(); as chosen) {
+      <p class="mt-4 break-words rounded-xl bg-page p-3 text-sm" role="status">
+        <strong>{{ chosen.name }}</strong> · {{ size(chosen.size) }}
+        @if (store.isConverted()) { <span class="block text-muted">Image convertie en JPEG pour pouvoir être envoyée.</span> }
+      </p>
+    }
+    @if (store.error(); as message) { <p class="mt-3 text-danger" role="alert">{{ message }}</p> }
+
+    <button type="button" class="button" [disabled]="!store.file() || store.sending()" (click)="store.send(ticket())">
+      {{ store.sending() ? 'Envoi…' : 'Envoyer' }}
+    </button>
+  } @else {
+    <p role="status" class="text-muted">Vérification du lien…</p>
+  }
+</main>

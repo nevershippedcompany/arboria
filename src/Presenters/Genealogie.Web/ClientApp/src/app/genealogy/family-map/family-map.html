@@ -1,0 +1,67 @@
+<div role="group" aria-label="Faits affichés" class="mb-3 flex flex-wrap gap-1.5">
+  <button type="button" class="pill" [attr.aria-pressed]="wholeFamily()" (click)="wholeFamily.set(true)">Toute la famille</button>
+  <button type="button" class="pill max-w-full truncate" [attr.aria-pressed]="!wholeFamily()" (click)="wholeFamily.set(false)">{{ person().name }}</button>
+</div>
+
+<div class="relative overflow-hidden rounded-2xl border border-line bg-page">
+  <svg #viewport role="group" class="block h-[60vh] min-h-[360px] w-full cursor-grab touch-none active:cursor-grabbing"
+    [attr.aria-label]="'Carte, ' + points().length + ' lieux'">
+    <g [attr.transform]="transform().toString()" aria-hidden="true">
+      @for (outline of paths(); track $index) {
+        <path [attr.d]="outline.shape" class="stroke-line" [class.fill-surface]="outline.isDepartment" [class.fill-track]="!outline.isDepartment"
+          stroke-width="1" vector-effect="non-scaling-stroke" />
+      }
+      @for (move of moves(); track move.id) {
+        <path [attr.d]="move.path" class="fill-none stroke-accent" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" />
+      }
+    </g>
+    @for (point of points(); track point.place.id) {
+      <g role="button" tabindex="0" class="group cursor-pointer outline-none" [attr.data-place]="point.place.id" [attr.aria-label]="describe(point)"
+        [attr.aria-pressed]="openedId() === point.place.id"
+        [attr.transform]="'translate(' + transform().applyX(point.x) + ',' + transform().applyY(point.y) + ')'"
+        (click)="openedId.set(point.place.id)" (keydown)="onKey($event, point.place.id)">
+        <circle [attr.r]="point.radius" stroke-width="2.5" class="group-focus-visible:stroke-ink"
+          [class.fill-accent]="!point.isOpen && !isVague(point)" [class.fill-watch]="point.isOpen && !isVague(point)" [class.fill-page]="isVague(point)"
+          [class.stroke-surface]="!isVague(point) && openedId() !== point.place.id" [class.stroke-accent]="isVague(point) && !point.isOpen"
+          [class.stroke-watch]="isVague(point) && point.isOpen" [class.stroke-ink]="openedId() === point.place.id" />
+      </g>
+    }
+    @for (name of names(); track name.id) {
+      <text [attr.x]="name.x" [attr.y]="name.y" aria-hidden="true" class="pointer-events-none fill-ink stroke-page text-[12px] font-bold" stroke-width="3" paint-order="stroke">{{ name.name }}</text>
+    }
+  </svg>
+  <div class="absolute right-3 bottom-3 flex flex-col gap-2">
+    <button type="button" class="graph-control" aria-label="Zoomer" (click)="zoomBy(1.6)"><app-icon [icon]="icons.Plus" /></button>
+    <button type="button" class="graph-control" aria-label="Dézoomer" (click)="zoomBy(1 / 1.6)"><app-icon [icon]="icons.Minus" /></button>
+    <button type="button" class="graph-control" aria-label="Voir tous les lieux" (click)="fit()"><app-icon [icon]="icons.Expand" /></button>
+  </div>
+</div>
+
+@if (outlines.error()) { <p role="alert" class="mt-2 text-sm text-danger">Le fond de carte n’a pas pu être chargé.</p> }
+<p class="mt-2 text-xs text-muted">
+  Point plein : lieu situé. Point creux : position approximative, à l’échelle du département. Orange : piste à départager. Pointillés : déménagement ou transfert de sépulture.
+</p>
+@if (points().length === 0) { <p class="mt-2 text-sm text-muted">Aucun fait n’a encore de lieu avec des coordonnées.</p> }
+@if (facts().unplaced; as count) {
+  <p class="mt-1 text-sm text-muted">{{ count }} {{ count > 1 ? 'faits ont un lieu' : 'fait a un lieu' }} sans coordonnées, absent de la carte.</p>
+}
+<p class="mt-1 text-xs text-muted">Contours : IGN Admin Express 2018 (Licence ouverte), Natural Earth.</p>
+
+@if (opened(); as mapped) {
+  <section class="mt-4 rounded-2xl border border-line p-4" aria-live="polite">
+    <h3 class="text-lg font-bold">{{ mapped.place.name }}</h3>
+    @if (mapped.place.within) { <p class="text-sm text-muted">{{ mapped.place.within }}</p> }
+    <ul class="mt-2 divide-y divide-line">
+      @for (fact of mapped.lifeEvents; track fact.id) {
+        <li class="py-2 text-sm">
+          <strong>{{ title(fact) }}</strong>@if (date(fact.date); as when) { · {{ when }}}
+          <div class="flex flex-wrap gap-x-3">
+            @for (someone of people(fact); track someone.id) {
+              <button type="button" class="button-link text-left" (click)="chosen.emit(someone.id)">{{ someone.name }}</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}

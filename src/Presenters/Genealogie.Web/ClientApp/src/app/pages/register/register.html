@@ -1,0 +1,48 @@
+<main class="w-full max-w-md panel p-8">
+  <h1 class="mb-4 text-3xl font-extrabold tracking-tight">Inscription</h1>
+
+  @if (awaitingCode()) {
+    <app-code-step
+      [email]="auth.verification()!.email"
+      [verificationId]="auth.verification()!.verificationId"
+      [pending]="auth.pending()"
+      [error]="auth.error()"
+      (confirmed)="auth.confirmCode($event)"
+      (restarted)="auth.restart()"
+    />
+  } @else {
+    <form [formRoot]="registrationForm" class="flex flex-col gap-2">
+      <p class="text-muted">Créez votre arbre. Vous seul le voyez, tant que vous ne le partagez pas.</p>
+
+      <div class="mt-2 grid gap-x-3 gap-y-2 sm:grid-cols-2">
+        <div class="flex min-w-0 flex-col gap-2">
+          <label class="font-semibold" for="given-name">Prénom</label>
+          <input class="input w-full" id="given-name" [formField]="registrationForm.givenName" autocomplete="given-name" autofocus />
+        </div>
+        <div class="flex min-w-0 flex-col gap-2">
+          <label class="font-semibold" for="surname">Nom</label>
+          <input class="input w-full" id="surname" [formField]="registrationForm.surname" autocomplete="family-name" />
+        </div>
+      </div>
+      @if ((registrationForm.givenName().touched() && registrationForm.givenName().invalid()) || (registrationForm.surname().touched() && registrationForm.surname().invalid())) {
+        <p class="text-danger">Saisissez votre prénom et votre nom (49 caractères maximum chacun).</p>
+      }
+
+      <label class="mt-2 font-semibold" for="email">Adresse email</label>
+      <input class="input" id="email" type="email" [formField]="registrationForm.email" autocomplete="email" />
+      @if (registrationForm.email().touched() && registrationForm.email().invalid()) {
+        <p class="text-danger">Saisissez une adresse email valide.</p>
+      }
+
+      @if (auth.error(); as message) {
+        <p class="mt-2 text-danger" role="alert">{{ message }}</p>
+      }
+
+      <button type="submit" class="button" [disabled]="auth.pending()">
+        {{ auth.pending() ? 'Envoi…' : 'Demander un code' }}
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-muted">Déjà un compte ? <a class="text-accent underline" routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">Connectez-vous</a></p>
+  }
+</main>

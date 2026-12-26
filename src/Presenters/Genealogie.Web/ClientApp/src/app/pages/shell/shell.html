@@ -1,0 +1,10 @@
+<nav class="mt-6 mb-8 flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="Navigation principale">
+  <a class="mr-5" routerLink="/" aria-label="Arboria, accueil"><app-brand /></a>
+  <a class="rounded-full px-4 py-1.5 text-muted hover:text-ink" routerLink="/" [queryParams]="filters.of('/')" routerLinkActive="bg-ink font-bold text-surface! hover:text-surface"
+    [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">Arbre</a>
+  <a class="rounded-full px-4 py-1.5 text-muted hover:text-ink" routerLink="/sharing" routerLinkActive="bg-ink font-bold text-surface! hover:text-surface">Partage</a>
+  <a class="rounded-full px-4 py-1.5 text-muted hover:text-ink" routerLink="/family-trees" routerLinkActive="bg-ink font-bold text-surface! hover:text-surface">Mes proches</a>
+  <span class="ml-auto pl-4 text-sm text-muted">{{ auth.account()?.name }}</span>
+  <button type="button" class="button-link mt-0 pl-3 text-sm" (click)="auth.signOut()">Se déconnecter</button>
+</nav>
+<router-outlet />

@@ -1,0 +1,76 @@
+# A reverse proxy terminates TLS and publishes web:8080. See docs/OPERATIONS.md.
+services:
+  api:
+    image: ${GENEALOGIE_API_IMAGE:-genealogie-api:local}
+    build:
+      context: .
+      dockerfile: src/Presenters/Genealogie.Api/Dockerfile
+    restart: unless-stopped
+    user: "1654:1654"
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      OneTimeCodes__Sender: ${ONE_TIME_CODES_SENDER:-File}
+      Loops__ApiKey: ${LOOPS_API_KEY:-}
+      Loops__OneTimeCodeTransactionalId: ${LOOPS_TRANSACTIONAL_ID:-}
+      Loops__InvitationTransactionalId: ${LOOPS_INVITATION_TRANSACTIONAL_ID:-}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set the JWT key}
+      EmailFingerprint__Key: ${EMAIL_FINGERPRINT_KEY:?Set the email fingerprint key}
+      PersonalData__Encryption__MasterKey: ${PERSONAL_DATA_MASTER_KEY:?Set the personal data master key}
+      PersonalData__Encryption__KeyDirectory: /app/keys
+      Documents__Directory: /app/documents
+      OAuth__PublicUrl: ${PUBLIC_URL:?Set the public address}
+      Build__Commit: ${BUILD_SHA:-local}
+    volumes:
+      - events:/app/data
+      - keys:/app/keys
+      - documents:/app/documents
+    tmpfs:
+      - /run/genealogy-codes:rw,nosuid,nodev,noexec,size=1048576,uid=1654,gid=1654,mode=0700
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == 'HTTP/1.1 200 '* ]]"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: src/Presenters/Genealogie.Web/Dockerfile
+    restart: unless-stopped
+    user: "1654:1654"
+    expose: ["8080"]
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      Api__Url: http://api:8080
+      Client__ApiUrl: ${PUBLIC_URL:?Set the public address}
+      Client__SourceUrl: ${SOURCE_URL:-https://github.com/nevershippedcompany/arboria}
+      FormerHosts: ${FORMER_HOSTS:-}
+      Build__Commit: ${BUILD_SHA:-local}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /robots.txt HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == 'HTTP/1.1 200 '* ]]"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  snapshot:
+    profiles: [snapshot]
+    image: ${GENEALOGIE_API_IMAGE:-genealogie-api:local}
+    user: "1654:1654"
+    network_mode: none
+    entrypoint: ["bash", "/app/snapshot.sh"]
+    volumes:
+      - events:/app/data
+      - keys:/app/keys
+      - documents:/app/documents
+      - backups:/app/backups
+
+volumes:
+  events:
+  keys:
+  documents:
+  backups:

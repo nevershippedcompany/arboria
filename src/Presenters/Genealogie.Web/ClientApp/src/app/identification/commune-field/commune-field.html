@@ -1,0 +1,21 @@
+<div class="relative">
+  <input class="input w-full" type="text" role="combobox" aria-autocomplete="list" autocomplete="off" placeholder="Nom ou code postal" maxlength="100"
+    [id]="inputId()" [attr.aria-controls]="inputId() + '-list'" [attr.aria-expanded]="isOpen()" [attr.aria-describedby]="inputId() + '-hint'"
+    [attr.aria-activedescendant]="active() >= 0 ? inputId() + '-' + active() : null"
+    [value]="value().wording" (input)="type($any($event.target).value)" (keydown)="onKeydown($event)" (blur)="close()" />
+  <ul role="listbox" aria-label="Communes" [id]="inputId() + '-list'" [hidden]="!isOpen()"
+    class="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-lg">
+    @for (commune of store.found(); track commune.officialCode; let index = $index) {
+      <!-- The press must not take the focus from the field, which would close the list before the click. -->
+      <li role="option" class="cursor-pointer rounded-lg px-3 py-2 hover:bg-track aria-selected:bg-track" [id]="inputId() + '-' + index"
+        [attr.aria-selected]="index === active()" (mousedown)="$event.preventDefault()" (click)="pick(commune)">
+        <span class="font-bold">{{ commune.name }}</span><span class="ml-2 text-sm text-muted">{{ postalCode(commune) }} · {{ commune.within }}</span>
+      </li>
+    }
+  </ul>
+</div>
+<p class="mt-1 text-sm text-muted" aria-live="polite" [id]="inputId() + '-hint'">
+  @if (value().commune) { Commune reconnue : elle apparaîtra sur la carte. }
+  @else if (store.isMissing()) { Aucune commune trouvée. Pour une naissance à l’étranger, indiquez la ville et le pays : votre saisie sera gardée telle quelle. }
+  @else if (store.isUnavailable()) { La recherche est indisponible : votre saisie sera gardée telle quelle. }
+</p>

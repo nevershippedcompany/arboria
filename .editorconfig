@@ -1,0 +1,53 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.{cs,csx}]
+indent_size = 4
+# Treat code-style violations as build errors alongside TreatWarningsAsErrors.
+dotnet_analyzer_diagnostic.severity = warning
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+csharp_prefer_braces = true:warning
+
+# The blanket severity above also escalates style preferences that are silent by default, some of which
+# contradict each other (IDE0007 "use var" vs IDE0008 "use explicit type"). Each preference is therefore
+# stated explicitly, and rules that only produce noise are turned off.
+csharp_style_var_for_built_in_types = true
+csharp_style_var_when_type_is_apparent = true
+csharp_style_var_elsewhere = true
+csharp_style_expression_bodied_methods = true
+csharp_style_expression_bodied_constructors = true
+csharp_style_expression_bodied_operators = true
+csharp_style_expression_bodied_properties = true
+csharp_style_expression_bodied_indexers = true
+csharp_style_expression_bodied_accessors = true
+csharp_style_expression_bodied_lambdas = true
+csharp_style_expression_bodied_local_functions = true
+# Discarding the value returned by a fluent call (builder.Services.AddX(), …) is idiomatic.
+dotnet_diagnostic.IDE0058.severity = none
+# `Result<T>.Ok(...)` is the point of the Result pattern.
+dotnet_diagnostic.CA1000.severity = none
+# `Error` only clashes with a Visual Basic keyword; the solution is C# only.
+dotnet_diagnostic.CA1716.severity = none
+
+[tests/**.cs]
+# Test names read as sentences describing a behaviour.
+dotnet_diagnostic.CA1707.severity = none
+# A test keeps its block body even when it is a single assertion, so all tests share one shape.
+dotnet_diagnostic.IDE0022.severity = none
+
+[*.{csproj,props,targets,slnx}]
+indent_size = 2
+
+[*.{json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

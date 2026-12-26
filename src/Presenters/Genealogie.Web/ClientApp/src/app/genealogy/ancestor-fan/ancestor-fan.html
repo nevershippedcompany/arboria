@@ -1,0 +1,67 @@
+<div class="absolute top-3 z-10 flex flex-col gap-1.5" [style.right.px]="coveredRight() + 12" role="toolbar" aria-label="Contrôles de l’éventail" aria-orientation="vertical">
+  <button type="button" class="graph-control" (click)="zoomBy(1.4)" aria-label="Zoomer"><app-icon [icon]="icons.Plus" /></button>
+  <button type="button" class="graph-control" (click)="zoomBy(1 / 1.4)" aria-label="Dézoomer"><app-icon [icon]="icons.Minus" /></button>
+  <button type="button" class="graph-control" (click)="fit()" aria-label="Ajuster à la fenêtre" title="Ajuster à la fenêtre"><app-icon [icon]="icons.Expand" /></button>
+  <button type="button" class="graph-control" (click)="fullScreenToggled.emit()" [attr.aria-label]="isFullScreen() ? 'Quitter le plein écran' : 'Plein écran'"
+    [title]="isFullScreen() ? 'Quitter le plein écran (Échap)' : 'Plein écran'"><app-icon [icon]="isFullScreen() ? icons.Minimize : icons.Maximize" /></button>
+</div>
+<div class="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap gap-1.5 text-xs text-muted">
+  <p class="rounded-full bg-surface/90 px-2.5 py-1" aria-live="polite">{{ scalePercent() }} %</p>
+  @if (ancestry().leftOut; as leftOut) {
+    <p data-left-out class="rounded-full bg-surface/90 px-2.5 py-1">{{ leftOut }} parent(s) candidat(s) hors de l’éventail : voir le graphe</p>
+  }
+</div>
+
+<svg #viewport class="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing" role="group"
+  aria-label="Éventail des ancêtres. Flèches haut et bas pour aller d’un enfant à ses parents, gauche et droite dans la génération, Entrée pour ouvrir une fiche.">
+  <g [attr.transform]="transform().toString()">
+    <g aria-hidden="true">
+      @for (position of emptyPositions(); track position) {
+        <path [attr.d]="casePath(position)" class="fill-surface stroke-line" stroke-width="1" />
+      }
+      @for (generation of key(); track generation.name) {
+        <rect [attr.x]="generation.x" [attr.y]="generation.y" [attr.width]="generation.width" height="8" rx="4" [class]="generation.fill" />
+        <text [attr.x]="generation.x + generation.width / 2" [attr.y]="generation.y + 22" text-anchor="middle" class="fill-muted text-[11px]">{{ generation.name }}</text>
+      }
+    </g>
+    @for (ancestor of ancestry().ancestors; track ancestor.position) {
+      @let position = ancestor.position;
+      @let selected = ancestor.person.id === selectedId();
+      <g class="group cursor-pointer outline-none" role="button" [attr.data-ancestor]="ancestor.person.id" [attr.data-position]="position"
+        [attr.tabindex]="position === tabStop() ? 0 : -1" [attr.aria-label]="describe(ancestor)" [attr.aria-pressed]="selected"
+        (click)="open(ancestor)" (keydown)="onKey($event, ancestor)" (focus)="onFocus(position)">
+        <title>{{ describe(ancestor) }}</title>
+        @if (position === 1) {
+          <circle [attr.r]="centreRadius - 4" class="stroke-accent group-focus-visible:stroke-[5]" stroke-width="3" [class]="fill(ancestor)" />
+        } @else {
+          <path [attr.d]="casePath(position)" class="stroke-page group-hover:stroke-accent group-focus-visible:stroke-accent group-focus-visible:stroke-[4]" stroke-width="1.5" [class]="fill(ancestor)" />
+          @if (doubt(ancestor); as line) {
+            <path data-doubt [attr.d]="linkPath(position)" fill="none" stroke-width="2.25" [class]="line.stroke" [attr.stroke-dasharray]="line.dash" />
+          }
+        }
+        <g [class]="selected ? 'fill-on-accent' : 'fill-ink'" text-anchor="middle" [class.italic]="ancestor.person.recordKind !== 'person'"
+          [attr.font-size]="position === 1 ? 13 : ringOf(position).fontSize" [attr.transform]="position > 1 && !ringOf(position).isCurved ? textTransform(position) : null">
+          @for (line of linesOf(ancestor); track $index) {
+            @if (position > 1 && ringOf(position).isCurved) {
+              @let curve = 'fan-' + position + '-' + $index;
+              <path [attr.id]="curve" [attr.d]="textPath(position, line.offset)" fill="none" />
+              <text [class.font-bold]="line.isName"><textPath [attr.href]="'#' + curve" startOffset="50%">{{ line.text }}</textPath></text>
+            } @else {
+              <text [attr.y]="line.offset" [class.font-bold]="line.isName">{{ line.text }}</text>
+            }
+          }
+        </g>
+      </g>
+      @if (ancestor.hasMore) {
+        @let mark = beyond(position);
+        <!-- Apart from the case, which is a button already; the keyboard has the C key instead. -->
+        <g class="group cursor-pointer" role="button" tabindex="-1" [attr.data-more]="ancestor.person.id" [attr.aria-label]="'Voir les ancêtres de ' + ancestor.person.name"
+          [attr.transform]="'translate(' + mark.x + ',' + mark.y + ')'" (click)="rootChosen.emit(ancestor.person.id)">
+          <title>Voir les ancêtres de {{ ancestor.person.name }}</title>
+          <circle r="8" class="fill-page stroke-accent" stroke-width="1.5" />
+          <path d="M-4,0 H4 M0,-4 V4" class="stroke-accent" stroke-width="1.5" stroke-linecap="round" />
+        </g>
+      }
+    }
+  </g>
+</svg>

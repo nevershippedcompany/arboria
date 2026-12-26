@@ -1,0 +1,30 @@
+<h1 class="text-4xl font-black tracking-tight sm:text-5xl">Arbres de mes proches</h1>
+<p class="mt-2 max-w-2xl text-muted">Les arbres où un proche vous a relié à votre fiche. Vous y voyez votre famille, en lecture seule.</p>
+
+@if (store.error(); as message) {
+  <p class="mt-4 text-danger" role="alert">{{ message }}</p>
+}
+
+<section class="panel mt-6 border border-line p-5" aria-label="Invitations reçues">
+  @if (store.invitations(); as invitations) {
+    <ul class="divide-y divide-line">
+      @for (invitation of invitations; track invitation.id) {
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div class="min-w-0">
+            <p class="break-words font-bold">Arbre de {{ invitation.inviterName }}</p>
+            <p class="break-words text-sm text-muted">Votre fiche : {{ invitation.personName }}</p>
+          </div>
+          @if (invitation.isAccepted) {
+            <a class="pill" [routerLink]="['/family-trees', invitation.id]" [attr.aria-label]="'Ouvrir l’arbre de ' + invitation.inviterName">Ouvrir</a>
+          } @else {
+            <button type="button" class="pill" [disabled]="store.pending()" [attr.aria-label]="'Accepter l’invitation de ' + invitation.inviterName" (click)="store.accept(invitation.id)">C’est moi, accepter</button>
+          }
+        </li>
+      } @empty {
+        <li class="py-2 text-sm text-muted">Aucune invitation pour <span class="break-all font-bold">{{ auth.account()?.email }}</span>. Si un proche vous a invité à une autre adresse, déconnectez-vous et utilisez celle-là.</li>
+      }
+    </ul>
+  } @else if (store.pending()) {
+    <p role="status" class="text-sm text-muted">Chargement des invitations…</p>
+  }
+</section>

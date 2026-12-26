@@ -1,0 +1,42 @@
+<main class="w-full max-w-md panel p-8">
+  <h1 class="mb-4 text-3xl font-extrabold tracking-tight">Autoriser l'accès à Arboria</h1>
+
+  @if (!request() || !destination()) {
+    <p class="text-muted">Cette demande d'autorisation est incomplète. Reprenez la connexion depuis votre assistant.</p>
+    <a class="button-link mt-4" routerLink="/">Aller à Arboria</a>
+  } @else if (authorization.refused()) {
+    <p class="text-muted" role="status">
+      Vous avez refusé : {{ assistant() }} n'a pas accès à vos comptes. Vous pouvez fermer cette page.
+    </p>
+  } @else {
+    <div class="flex flex-col gap-3">
+      <p>
+        {{ assistant() }} demande à accéder au compte Arboria de <strong>{{ auth.account()?.email }}</strong>. Il pourra :
+      </p>
+      <ul class="list-disc pl-6 text-muted">
+        <li>consulter votre arbre, les personnes, les filiations, les sources et leurs niveaux de certitude ;</li>
+        <li>y ajouter, corriger et retirer personnes, faits, lieux et sources,
+          préparer l'envoi de documents et en supprimer.</li>
+      </ul>
+      <p class="text-muted">Il agira en votre nom, avec les seuls droits de votre compte.</p>
+      <p>Vous serez ensuite renvoyé vers <strong>{{ destination() }}</strong>.</p>
+      @if (toThisComputer()) {
+        <p class="text-danger">
+          Cette demande vient d'un programme de cet ordinateur. Autorisez-la seulement si vous venez de le lancer
+          vous-même.
+        </p>
+      }
+
+      @if (authorization.error(); as message) {
+        <p class="text-danger" role="alert">{{ message }}</p>
+      }
+
+      <button type="button" class="button" [disabled]="authorization.pending()" (click)="authorization.authorize(request()!)">
+        {{ authorization.pending() ? 'Autorisation…' : 'Autoriser' }}
+      </button>
+      <button type="button" class="button-link" [disabled]="authorization.pending()" (click)="authorization.refuse()">
+        Refuser
+      </button>
+    </div>
+  }
+</main>

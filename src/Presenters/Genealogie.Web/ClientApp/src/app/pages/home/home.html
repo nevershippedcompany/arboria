@@ -1,0 +1,382 @@
+<div class="pb-10">
+  <header class="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-4xl font-black tracking-tight sm:text-5xl">Arbre familial</h1>
+      @if (store.tree(); as tree) {
+        <p class="mt-1 text-sm text-muted">{{ tree.people.length }} {{ tree.people.length > 1 ? 'entrées' : 'entrée' }} dans le dossier</p>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      @if (me(); as myself) {
+        <button type="button" class="pill inline-flex items-center gap-2" [attr.aria-pressed]="isMe()" (click)="select(myself.id)">
+          <app-icon [icon]="icons.UserRound" /> Ma fiche
+        </button>
+      }
+      <div role="group" aria-label="Affichage de l’arbre" class="flex flex-wrap gap-1.5">
+        <button type="button" class="pill inline-flex items-center gap-2" [attr.aria-pressed]="view() === 'graph'" (click)="show('graph')">
+          <app-icon [icon]="icons.Network" /> Graphe
+        </button>
+        <button type="button" class="pill inline-flex items-center gap-2" [attr.aria-pressed]="view() === 'fan'" (click)="show('fan')">
+          <app-icon [icon]="icons.Rainbow" /> Éventail
+        </button>
+        <button type="button" class="pill inline-flex items-center gap-2" [attr.aria-pressed]="view() === 'list'" (click)="show('list')">
+          <app-icon [icon]="icons.List" /> Liste
+        </button>
+        <button type="button" class="pill inline-flex items-center gap-2" [attr.aria-pressed]="view() === 'map'" (click)="show('map')">
+          <app-icon [icon]="icons.Map" /> Carte
+        </button>
+      </div>
+      <button type="button" class="pill inline-flex items-center gap-2" [attr.aria-expanded]="showLegend()" aria-controls="certainty-legend" (click)="showLegend.set(!showLegend())">
+        <app-icon [icon]="icons.CircleHelp" /> Légende
+      </button>
+    </div>
+  </header>
+
+  @if (showLegend() && store.tree(); as legend) {
+    <section id="certainty-legend" class="panel mb-5 border border-line p-5" aria-labelledby="legend-title">
+      <h2 id="legend-title" class="text-xl font-bold">Niveaux de certitude</h2>
+      <p class="mt-2 text-sm text-muted">Chaque filiation est tracée selon son niveau de certitude : un trait plein pour le premier niveau de l’échelle, des pointillés de plus en plus légers ensuite.</p>
+      @if (legend.certainties.length === 0) {
+        <p class="mt-3 rounded-xl bg-watch-soft p-3 text-sm text-watch">Aucun niveau de certitude n’est encore défini.</p>
+      }
+      <dl class="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        @for (entry of lineLegend(); track entry.code) {
+          <div class="rounded-xl bg-page p-3">
+            <dt class="flex items-center gap-3 text-sm font-bold">
+              <svg width="44" height="10" aria-hidden="true" class="shrink-0"><line x1="2" y1="5" x2="42" y2="5" stroke-width="2.5" stroke-linecap="round" [class]="strokes[entry.style.tone]" [attr.stroke-dasharray]="entry.style.dash || null" /></svg>
+              {{ entry.style.label }}
+            </dt>
+            <dd class="mt-1 text-sm text-muted">{{ entry.style.definition }}</dd>
+          </div>
+        }
+        <div class="rounded-xl bg-page p-3">
+          <dt class="flex items-center gap-3 text-sm font-bold">
+            <svg width="44" height="22" aria-hidden="true" class="shrink-0"><rect x="1" y="1" width="42" height="20" rx="6" class="fill-page stroke-muted" stroke-dasharray="4 3" /></svg>
+            Autre type de fiche
+          </dt>
+          <dd class="mt-1 text-sm text-muted">Groupe, identité documentaire ou personne non identifiée : cadre double en pointillés et nom en italique.</dd>
+        </div>
+        <div class="rounded-xl bg-page p-3">
+          <dt class="flex items-center gap-3 text-sm font-bold">
+            <svg width="44" height="22" aria-hidden="true" class="shrink-0"><rect x="1" y="1" width="42" height="20" rx="10" class="fill-page stroke-accent" stroke-width="1.5" /><text x="22" y="15" text-anchor="middle" class="fill-accent text-[11px] font-bold">+3</text></svg>
+            Proches masqués
+          </dt>
+          <dd class="mt-1 text-sm text-muted">À droite d’une fiche, de haut en bas : ses parents, ses conjoints, ses enfants. Le nombre dit combien sont masqués : cliquez pour les déplier, puis sur « − » pour les replier.</dd>
+        </div>
+        <div class="rounded-xl bg-page p-3">
+          <dt class="flex items-center gap-3 text-sm font-bold">
+            <svg width="44" height="22" aria-hidden="true" class="shrink-0"><rect x="1" y="1" width="42" height="20" rx="6" class="fill-surface stroke-line" /><rect x="3" y="4" width="4" height="14" rx="2" class="fill-surname-1" /></svg>
+            Nom de famille
+          </dt>
+          <dd class="mt-1 text-sm text-muted">Le bord gauche d’une fiche prend la couleur de son nom de famille, pour les six noms les plus portés de l’arbre ; il est gris pour les autres noms. Cliquez sur un nom au-dessus du graphe ou en bas à gauche pour le faire ressortir.</dd>
+        </div>
+        <div class="rounded-xl bg-page p-3">
+          <dt class="flex items-center gap-3 text-sm font-bold">
+            <svg width="44" height="22" aria-hidden="true" class="shrink-0"><path d="M2,21 A20,20 0 0 1 42,21 H32 A10,10 0 0 0 12,21 Z" class="fill-generation-1 stroke-page" /></svg>
+            Éventail
+          </dt>
+          <dd class="mt-1 text-sm text-muted">Un anneau par génération, des parents vers les plus anciens, sur sept générations au plus. Une filiation incertaine ou contredite est marquée au bord intérieur de la case, avec les pointillés ci-dessus. Un « + » au-delà du dernier anneau signale des ancêtres plus lointains : cliquez dessus pour centrer l’éventail plus haut.</dd>
+        </div>
+      </dl>
+    </section>
+  }
+
+  @if (isAskedPersonMissing()) {
+    <p role="alert" class="mb-5 rounded-xl bg-watch-soft p-3 text-sm text-watch">La personne visée par ce lien n’est pas dans cet arbre.</p>
+  }
+
+  @if (store.loading()) {
+    <p role="status" class="panel p-6 text-muted">Chargement de l’arbre…</p>
+  } @else if (store.error()) {
+    <div class="panel p-6"><p role="alert">{{ store.error() }}</p><button class="button" (click)="store.load()">Réessayer</button></div>
+  } @else if (store.tree(); as tree) {
+    @if (store.selected(); as person) {
+      <!-- On a computer the graph leaves the column of the page for the whole width of the window. -->
+      <div #stage (fullscreenchange)="onFullScreenChange()" (keydown.escape)="onEscape()"
+        [class]="isDrawing() ? (isFullScreen() ? 'fixed inset-0 z-40 flex flex-col bg-page' : 'relative lg:ml-[calc(50%-50vw+1rem)] lg:w-[calc(100vw-2rem)]')
+          : view() === 'list' ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]' : 'grid items-start gap-5'">
+        <section class="panel p-4 sm:p-6" [class]="isDrawing() ? 'flex min-h-0 flex-1 flex-col lg:p-0' : 'border border-line'" [attr.aria-labelledby]="{ graph: 'graph-title', fan: 'fan-title', list: 'tree-title', map: 'map-title' }[view()]">
+          <div [class]="isDrawing() ? 'lg:absolute lg:top-3 lg:left-3 lg:z-10 lg:w-80 lg:rounded-xl lg:bg-surface lg:shadow-sm' : ''">
+            <label for="person-search" class="mb-1.5 block text-sm font-bold" [class.lg:sr-only]="isDrawing()">Rechercher dans l’arbre</label>
+            <div class="flex items-center gap-2 rounded-xl border border-line px-3 focus-within:outline-2 focus-within:outline-accent">
+              <app-icon [icon]="icons.Search" class="shrink-0 text-muted" />
+              <input id="person-search" type="search" class="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none"
+                placeholder="Nom d’une personne ou d’un groupe" [value]="query()" (input)="query.set($any($event.target).value)" autocomplete="off" />
+            </div>
+            @if (query().trim()) {
+              <ul aria-label="Résultats de recherche" class="mt-2 max-h-56 overflow-y-auto rounded-xl border border-line">
+                @for (candidate of matches(); track candidate.id) {
+                  <li><button type="button" class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-track focus-visible:bg-track"
+                    (click)="select(candidate.id, treeHeading()?.nativeElement)"><span class="min-w-0 break-words">{{ candidate.name }}@if (usedSurnamesOf(candidate.id); as used) { <span class="block text-xs text-muted">{{ used }}</span> }</span> <app-icon [icon]="icons.ChevronRight" /></button></li>
+                } @empty {
+                  <li class="px-3 py-2 text-sm text-muted">Aucun résultat.</li>
+                }
+              </ul>
+            }
+          </div>
+          @if (view() === 'graph') {
+            <div class="mt-2 flex flex-col gap-1.5 lg:pointer-events-none lg:absolute lg:bottom-3 lg:left-20 lg:z-10 lg:mt-0 lg:max-w-2xl">
+            @if (surnames().length > 0) {
+              <div role="group" aria-label="Faire ressortir un nom de famille" class="flex gap-1.5 overflow-x-auto *:shrink-0 lg:flex-wrap lg:overflow-visible lg:*:pointer-events-auto">
+                @for (surname of surnames(); track surname.key) {
+                  @if (surname.colour !== undefined) {
+                    <button type="button" class="pill inline-flex items-center gap-1.5" [attr.aria-pressed]="highlightedSurname() === surname.key" (click)="toggleSurname(surname.key)">
+                      <span class="h-3.5 w-1.5 rounded-full" [class]="surnameSwatches[surname.colour]" aria-hidden="true"></span>{{ surname.label }} · {{ surname.count }}
+                    </button>
+                  }
+                }
+              </div>
+            }
+            <div role="group" aria-label="Partie de l’arbre affichée" class="flex flex-wrap gap-1.5 lg:*:pointer-events-auto">
+              @for (choice of scopes; track choice.scope) {
+                <button type="button" class="pill" [attr.aria-pressed]="lineage.scope() === choice.scope" (click)="lineage.show(choice.scope)">{{ choice.label }}</button>
+              }
+            </div>
+            </div>
+          }
+          @if (view() === 'graph' && lineage.lineage(); as drawn) {
+          <h2 id="graph-title" class="sr-only">Graphe de l’arbre</h2>
+          <!-- The graph and its libraries are loaded apart from the application, once the list view is not asked for. -->
+          @defer (on immediate) {
+            <app-tree-graph #graph class="mt-4 overflow-hidden rounded-2xl border border-line bg-page lg:mt-0"
+              [class]="isFullScreen() ? 'min-h-0 flex-1 lg:rounded-none lg:border-0' : 'h-[68vh] min-h-[420px] lg:h-[calc(100dvh-12.5rem)]'"
+              [tree]="drawn.tree" [surnames]="surnames()" [highlightedSurname]="highlightedSurname()" [branches]="drawn.branches" [rootId]="lineage.rootId()" [selectedId]="person.id" [focusId]="store.selectedId()" [coveredRight]="coveredRight()" [isFullScreen]="isFullScreen()"
+              (chosen)="select($event)" [isCentered]="lineage.scope() !== 'all'" (rootChosen)="centerOn($event)" (branchToggled)="lineage.toggleBranch($event)" (fullScreenToggled)="toggleFullScreen()" />
+          } @placeholder {
+            <p role="status" class="mt-4 grid h-[68vh] min-h-[420px] lg:mt-0 lg:h-[calc(100dvh-12.5rem)] place-items-center rounded-2xl border border-line bg-page text-sm text-muted">Chargement du graphe…</p>
+          } @error {
+            <p role="alert" class="mt-4 rounded-2xl border border-line bg-page p-6 text-sm">Le graphe n’a pas pu être chargé. La vue Liste reste disponible.</p>
+          }
+          } @else if (view() === 'fan' && lineage.ancestry(); as ancestry) {
+          <h2 id="fan-title" class="sr-only">Éventail des ancêtres</h2>
+          @defer (on immediate) {
+            <app-ancestor-fan #fan class="mt-4 overflow-hidden rounded-2xl border border-line bg-page lg:mt-0"
+              [class]="isFullScreen() ? 'min-h-0 flex-1 lg:rounded-none lg:border-0' : 'h-[68vh] min-h-[420px] lg:h-[calc(100dvh-12.5rem)]'"
+              [ancestry]="ancestry" [tree]="tree" [selectedId]="person.id" [coveredRight]="coveredRight()" [isFullScreen]="isFullScreen()"
+              (chosen)="select($event)" (rootChosen)="centerOn($event)" (fullScreenToggled)="toggleFullScreen()" />
+          } @placeholder {
+            <p role="status" class="mt-4 grid h-[68vh] min-h-[420px] lg:mt-0 lg:h-[calc(100dvh-12.5rem)] place-items-center rounded-2xl border border-line bg-page text-sm text-muted">Chargement de l’éventail…</p>
+          } @error {
+            <p role="alert" class="mt-4 rounded-2xl border border-line bg-page p-6 text-sm">L’éventail n’a pas pu être chargé. La vue Liste reste disponible.</p>
+          }
+          } @else if (view() === 'map') {
+          <h2 id="map-title" class="sr-only">Carte des lieux</h2>
+          @defer (on immediate) {
+            <app-family-map class="mt-4 block" [tree]="tree" [person]="person" (chosen)="select($event)" />
+          } @placeholder {
+            <p role="status" class="mt-4 text-sm text-muted">Chargement de la carte…</p>
+          } @error {
+            <p role="alert" class="mt-4 rounded-2xl border border-line bg-page p-6 text-sm">La carte n’a pas pu être chargée.</p>
+          }
+          <button type="button" class="button-link" (click)="scrollToRecord()">Voir la fiche de {{ person.name }}</button>
+          } @else {
+          <div class="mt-5 rounded-2xl bg-page p-4 sm:p-5">
+            <h2 #treeHeading id="tree-title" tabindex="-1" class="flex items-center gap-2 text-xl font-bold focus-visible:outline-accent"><app-icon [icon]="icons.GitFork" /> Liens de parenté</h2>
+            <div class="mt-5 space-y-3">
+              <h3 class="text-sm font-bold text-muted">Parents</h3>
+              <div class="grid gap-2 sm:grid-cols-2">
+                @for (link of parents(); track link.parentage.id) {
+                  <button type="button" class="min-w-0 rounded-xl border-2 bg-surface px-3 py-2 text-left hover:bg-track focus-visible:outline-2 focus-visible:outline-accent"
+                    [class.border-dashed]="isUncertain(link.parentage)" [class.border-watch]="isUncertain(link.parentage)" [class.border-line]="!isUncertain(link.parentage)"
+                    (click)="select(link.person.id, treeHeading)">
+                    <span class="block break-words text-sm font-bold">{{ link.person.name }}</span>
+                    <span class="text-xs text-muted">{{ certainty(link.parentage.certainty) }}@if(link.person.recordKind !== 'person'){ · {{ label(link.person.recordKind) }}}</span>
+                  </button>
+                } @empty {
+                  <p class="text-sm text-muted">Aucun parent documenté</p>
+                }
+              </div>
+
+              <div class="mx-auto h-4 w-px bg-line" aria-hidden="true"></div>
+              <div class="rounded-xl border-l-4 border-accent bg-surface px-4 py-3 shadow-sm">
+                <p class="text-xs font-bold text-accent">{{ label(person.recordKind) }}</p>
+                <p class="break-words text-xl font-bold">{{ person.name }}</p>
+              </div>
+              <div class="mx-auto h-4 w-px bg-line" aria-hidden="true"></div>
+
+              <h3 class="text-sm font-bold text-muted">Enfants</h3>
+              <div class="grid gap-2 sm:grid-cols-2">
+                @for (link of children(); track link.parentage.id) {
+                  <button type="button" class="min-w-0 rounded-xl border-2 bg-surface px-3 py-2 text-left hover:bg-track focus-visible:outline-2 focus-visible:outline-accent"
+                    [class.border-dashed]="isUncertain(link.parentage)" [class.border-watch]="isUncertain(link.parentage)" [class.border-line]="!isUncertain(link.parentage)"
+                    (click)="select(link.person.id, treeHeading)">
+                    <span class="block break-words text-sm font-bold">{{ link.person.name }}</span>
+                    <span class="text-xs text-muted">{{ certainty(link.parentage.certainty) }}@if(link.person.recordKind !== 'person'){ · {{ label(link.person.recordKind) }}}</span>
+                  </button>
+                } @empty {
+                  <p class="text-sm text-muted">Aucun enfant documenté</p>
+                }
+              </div>
+            </div>
+          </div>
+          <button type="button" class="button-link lg:hidden" (click)="scrollToRecord()">Voir la fiche</button>
+          }
+        </section>
+
+        @if (!isDrawing() || isRecordOpen()) {
+        <section class="panel min-w-0 border border-line p-4 sm:p-6" aria-labelledby="person-title"
+          [class]="isDrawing() ? 'fixed inset-x-0 bottom-0 z-30 max-h-[75dvh] overflow-y-auto overscroll-contain rounded-b-none shadow-xl lg:absolute lg:inset-x-auto lg:top-3 lg:right-3 lg:bottom-3 lg:max-h-none lg:w-104 lg:rounded-b-2xl' : ''">
+          @if (isDrawing()) {
+            <button type="button" class="graph-control sticky top-0 z-10 float-right ml-3" aria-label="Fermer la fiche" title="Fermer (Échap)" (click)="closeRecord()"><app-icon [icon]="icons.X" /></button>
+          }
+          <div class="border-b border-line pb-4">
+            <p class="text-xs font-bold tracking-wider text-accent uppercase">{{ label(person.recordKind) }}</p>
+            <h2 #detail tabindex="-1" id="person-title" class="mt-1 break-words text-3xl font-black tracking-tight focus-visible:outline-accent">{{ person.name }}</h2>
+            @if (person.otherGivenNames) { <p class="mt-1 break-words text-sm text-muted">Autres prénoms : {{ person.otherGivenNames }}</p> }
+            @if (usedSurnamesOf(person.id); as used) { <p class="mt-1 break-words text-sm text-muted">{{ used }}</p> }
+            @if (isMe()) {
+              <p class="mt-2 flex flex-wrap items-center gap-x-3 text-sm">
+                <span class="rounded-full bg-good-soft px-2.5 py-0.5 text-xs font-bold text-good">C’est vous</span>
+                @if (!isShared()) {
+                  <button type="button" class="button-link text-sm" [disabled]="identification.pending()" (click)="identification.withdraw()">Ce n’est pas moi</button>
+                }
+              </p>
+            } @else if (canBeMe()) {
+              <button type="button" class="pill mt-3 inline-flex items-center gap-2" [disabled]="identification.pending()" (click)="identification.identify(person.id)">
+                <app-icon [icon]="icons.UserRound" /> C’est moi
+              </button>
+              <app-invite-relative [person]="person" />
+            }
+            @if (isDrawing() && ((view() === 'graph' && lineage.scope() === 'all') || person.id !== lineage.rootId())) {
+              <button type="button" class="pill mt-3 inline-flex items-center gap-2" (click)="centerOn(person.id)">
+                <app-icon [icon]="icons.Crosshair" /> Centrer ici
+              </button>
+            }
+            @if (identification.error()) { <p role="alert" class="mt-2 text-sm text-danger">{{ identification.error() }}</p> }
+            @if (person.note) { <p class="mt-2 break-words text-sm text-muted">{{ person.note }}</p> }
+          </div>
+          @for (section of sections(); track section.title) {
+            <h3 class="mt-5 text-xl font-bold">{{ section.title }}</h3>
+            <ul class="mt-2 divide-y divide-line">
+              @for (fact of section.facts; track fact.id) {
+                <li class="py-2.5"><ng-container [ngTemplateOutlet]="factDetails" [ngTemplateOutletContext]="{ $implicit: fact }" /></li>
+              } @empty { <li class="py-2 text-sm text-muted">{{ section.empty }}</li> }
+            </ul>
+          }
+
+          <ng-template #factDetails let-fact>
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <p class="text-sm font-bold" [class.line-through]="fact.isRuledOut">{{ title(fact) }}</p>
+              <span class="flex flex-wrap gap-1.5">
+                @if (fact.isRuledOut) {
+                  <span class="rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-bold text-danger">Piste écartée</span>
+                } @else if (isOpen(fact)) {
+                  <span class="rounded-full bg-watch-soft px-2.5 py-0.5 text-xs font-bold text-watch">Piste à départager</span>
+                }
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-bold"
+                  [class.bg-watch-soft]="isUncertain(fact)" [class.text-watch]="isUncertain(fact)"
+                  [class.bg-good-soft]="!isUncertain(fact)" [class.text-good]="!isUncertain(fact)">{{ certainty(fact.certainty) }}</span>
+              </span>
+            </div>
+            @if (fact.text) { <p class="mt-1 break-words text-sm">{{ fact.text }}</p> }
+            @if (fact.date || fact.endDate) {
+              <p class="mt-1 text-sm">
+                {{ date(fact.date) }}@if (fact.endDate) { → {{ date(fact.endDate) }}}
+                @if (fact.date?.certainty) { <span class="text-xs text-muted">· {{ certainty(fact.date.certainty) }}</span> }
+              </p>
+            }
+            @if (fact.location || fact.origin) {
+              <p class="mt-1 break-words text-sm text-muted">
+                @if (fact.origin) { {{ place(fact.origin) }} → }{{ place(fact.location) }}
+                @if (fact.location?.certainty) { <span class="text-xs">· {{ certainty(fact.location.certainty) }}</span> }
+              </p>
+            }
+            @for (other of others(fact); track other.person.id) {
+              <button type="button" class="button-link mr-3 text-left text-sm" (click)="select(other.person.id, detail)">
+                @if (other.role) { {{ other.role }} · }{{ other.person.name }}
+              </button>
+            }
+            @for (used of namesUsed(fact); track used.person.id) {
+              <p class="mt-1 break-words text-sm"><span class="text-muted">{{ used.person.name }}, nom d’usage :&ngsp;</span>{{ used.surname }}</p>
+            }
+            @for (participant of participants(fact); track participant.id) {
+              <p class="mt-1 break-words text-sm">
+                <span class="text-muted">{{ label(participant.role) }} ·&ngsp;</span>
+                @if (participant.person; as someone) {
+                  <button type="button" class="cursor-pointer font-bold text-accent" (click)="select(someone.id, detail)">{{ someone.name }}</button>
+                } @else { {{ participant.name }} }
+                @if (participant.note) { <span class="text-muted">· {{ participant.note }}</span> }
+              </p>
+            }
+            @if (fact.ruledOutReason) { <p class="mt-1 break-words text-sm text-danger">Écartée : {{ fact.ruledOutReason }}</p> }
+            @if (fact.note) { <p class="mt-1 break-words text-sm text-muted">{{ fact.note }}</p> }
+            @for (item of evidence(fact.id); track $index) {
+              <p class="mt-1 break-words border-l-2 border-line pl-2 text-xs" [class.text-danger]="item.role === 'contradicts'">
+                <strong>{{ label(item.role) }}@if (item.aspect !== 'whole') { {{ label(item.aspect) }}}</strong> · <button type="button" class="cursor-pointer text-left underline" (click)="showSource(item.sourceId)">{{ sourceTitle(item.sourceId) }}</button>
+                @if (item.citation) { · {{ item.citation }} }
+                @if (item.note) { · {{ item.note }} }
+              </p>
+            }
+          </ng-template>
+
+          <h3 class="mt-6 text-xl font-bold">Sources et documents</h3>
+          @if (store.downloadError()) { <p role="alert" class="my-2 text-sm text-danger">{{ store.downloadError() }}</p> }
+          @for (source of sources(); track source.id) {
+            <article [id]="'source-' + source.id" tabindex="-1" class="focus-visible:outline-accent mt-3 scroll-mt-4 rounded-xl border border-line px-3 py-2">
+              <h4 class="break-words text-sm font-bold">{{ source.title }}</h4>
+              <p class="mt-1 break-words text-xs text-muted">{{ label(source.kind) }} @if (source.reference) { · {{ source.reference }} }</p>
+              @if (source.summary) { <p class="mt-2 break-words text-sm">{{ source.summary }}</p> }
+              @if (source.limitations) { <p class="mt-2 break-words text-sm text-muted">{{ source.limitations }}</p> }
+              @for (link of tree.links; track $index) {
+                @if (link.sourceId === source.id) {
+                  @if (safeReference(link.url)) {
+                    <a class="mt-2 block break-all text-sm text-accent underline" [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+                  } @else {
+                    <p class="break-all text-sm">{{ link.label }} · {{ link.url }}</p>
+                  }
+                }
+              }
+              @for (document of tree.documents; track document.id) {
+                @if (document.sourceId === source.id) {
+                  <button type="button" class="button-link inline-flex max-w-full items-center gap-2 text-left text-sm"
+                    (click)="store.download(document)">
+                    <app-icon [icon]="icons.ArrowDownToLine" /> <span class="break-all">{{ document.title }} · {{ document.reference }}</span>
+                  </button>
+                }
+              }
+            </article>
+          } @empty { <p class="mt-2 text-sm text-muted">Aucune source associée.</p> }
+          @for (note of tree.notes; track $index) {
+            @if (note.personId === person.id) {
+              <div class="mt-3 rounded-xl bg-page p-3">
+                <p class="text-xs font-bold text-muted">{{ note.category }} · {{ label(note.status) }}</p>
+                <p class="mt-1 break-words text-sm">{{ note.content }}</p>
+              </div>
+            }
+          }
+        </section>
+        }
+      </div>
+      @if (!isShared() && tree.people.length === 1) {
+        <section class="panel mt-5 border border-line p-6" aria-labelledby="next-title">
+          <h2 id="next-title" class="text-xl font-bold">Ajouter votre famille</h2>
+          <ng-container [ngTemplateOutlet]="assistant" />
+        </section>
+      }
+      @if (isDrawing()) {
+        <p class="mt-2 text-xs text-muted">Molette ou pincement pour zoomer, glisser pour se déplacer. Au clavier : Tab jusqu’à l’arbre, flèches de parent à enfant, Entrée pour ouvrir la fiche.</p>
+        <button type="button" class="button-link" (click)="openRecord()">Voir la fiche de {{ person.name }}</button>
+      }
+    } @else {
+      <section class="panel border border-line p-6" aria-labelledby="empty-title">
+        <h2 id="empty-title" class="text-xl font-bold">Cet arbre est vide</h2>
+        @if (!isShared()) {
+          <p class="mt-2 text-muted">Commencez par vous : votre fiche sera le point de départ de votre arbre.</p>
+          <a class="button inline-block" routerLink="/my-record">Commencer par ma fiche</a>
+          <h3 class="mt-8 font-bold">Ou avec un assistant</h3>
+          <ng-container [ngTemplateOutlet]="assistant" />
+        }
+      </section>
+    }
+  }
+</div>
+
+<ng-template #assistant>
+  <p class="mt-2 text-muted">Vous remplissez l’arbre en parlant à votre assistant, Claude ou ChatGPT :</p>
+  <ol class="mt-3 list-decimal space-y-2 pl-6">
+    <li>Dans ses réglages, ajoutez un connecteur avec l’adresse <strong class="break-all">{{ assistantAddress }}</strong>.</li>
+    <li>Connectez-vous avec le même compte qu’ici et autorisez-le.</li>
+    <li>Demandez-lui par exemple : « Définis avec moi les niveaux de certitude, puis ajoute mes parents à l’arbre. »</li>
+  </ol>
+  <button type="button" class="button" (click)="store.load()">Actualiser l’arbre</button>
+</ng-template>

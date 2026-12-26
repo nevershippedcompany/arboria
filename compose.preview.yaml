@@ -1,0 +1,40 @@
+# Runs a branch of the application for a preview on other devices, through the preview skill
+# (.claude/skills/preview). Each branch runs as its own compose project (-p genealogie-preview-<branch>), with its own
+# containers and event log, next to the usual compose.yaml.
+#
+# Required variables:
+#   PREVIEW_PORT  the local port of the web host, which `tailscale serve` exposes on the tailnet
+#   PREVIEW_URL   the address the preview is reached at (https://<machine>.<tailnet>.ts.net:<port>)
+#
+# Like compose.yaml, the API runs in the Development environment: one-time codes are written to its logs and
+# personal data is stored in clear. Never use this setup in production.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/Presenters/Genealogie.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set an isolated JWT key}
+      EmailFingerprint__Key: ${EMAIL_FINGERPRINT_KEY:?Set an isolated email fingerprint key}
+      PersonalData__Encryption__MasterKey: ${PERSONAL_DATA_MASTER_KEY:?Set an isolated personal data master key}
+      OAuth__PublicUrl: ${PREVIEW_URL:?the address of the preview is required}
+    volumes:
+      - api-data:/app/data
+
+  web:
+    build:
+      context: .
+      dockerfile: src/Presenters/Genealogie.Web/Dockerfile
+    environment:
+      # The web host relays /api to the API, which stays on the private network of the project.
+      Api__Url: http://api:8080
+      Client__ApiUrl: ${PREVIEW_URL:?the address of the preview is required}
+    ports:
+      - "127.0.0.1:${PREVIEW_PORT:?the local port of the preview is required}:8080"
+    depends_on:
+      - api
+
+volumes:
+  api-data:

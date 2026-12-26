@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/lexend/index.css';
+
+/* Semantic colours: templates use them (bg-surface, text-muted, …) rather than raw palette colours, so a
+   theme change happens here only. Replace the values with the palette of the product, and add a token for
+   what it needs to tell apart — never a raw colour in a template. */
+@theme {
+  /* Lexend is drawn to make reading easier, which explanations need, and its zero is plain, which figures need;
+     Bricolage Grotesque gives the titles and the large figures their character. Both are served with the application. */
+  --font-sans: 'Lexend Variable', Verdana, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Avenir Next', 'Segoe UI', sans-serif;
+
+  --color-page: #f5f2e9;
+  --color-surface: #ffffff;
+  --color-ink: #1f2c24;
+  --color-muted: #4e6054;
+  --color-line: #d7ded0;
+  --color-track: #e7ebdf;
+  --color-accent: #305d46;
+  --color-on-accent: #ffffff;
+  --color-danger: #a32f28;
+  --color-danger-soft: #fbe3e1;
+  --color-good: #236344;
+  --color-good-soft: #dff2e8;
+  --color-watch: #805009;
+  --color-watch-soft: #fbeed8;
+
+  /* The most borne surnames of a tree. Any two can be side by side, so all pairs were checked to stay apart, for
+     colour-blind readers too, and to stand out from the surface: check them again together when changing one. */
+  --color-surname-1: #0953d0;
+  --color-surname-2: #e7743b;
+  --color-surname-3: #15a69a;
+  --color-surname-4: #9e2b73;
+  --color-surname-5: #b17bed;
+  --color-surname-6: #536202;
+
+  /* The rings of the fan of ancestors, from the parents outwards. The ink is written on them. */
+  --color-generation-1: #fbc4cb;
+  --color-generation-2: #fad3ac;
+  --color-generation-3: #f8e7a6;
+  --color-generation-4: #c5e3b6;
+  --color-generation-5: #bfe4e0;
+  --color-generation-6: #bcd8f3;
+  --color-generation-7: #d3c8ec;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #111a15;
+    --color-surface: #192620;
+    --color-ink: #eaf0e8;
+    --color-muted: #8fa4a8;
+    --color-line: #243840;
+    --color-track: #1d2f36;
+    --color-accent: #a0d8b7;
+    --color-on-accent: #10131a;
+    --color-danger: #ff7c73;
+    --color-danger-soft: #3a2124;
+    --color-good: #52c98b;
+    --color-good-soft: #16302a;
+    --color-watch: #f2ae45;
+    --color-watch-soft: #33281a;
+    --color-surname-1: #1f6fbd;
+    --color-surname-2: #d28358;
+    --color-surname-3: #35b0a7;
+    --color-surname-4: #d10c82;
+    --color-surname-5: #b271ff;
+    --color-surname-6: #607509;
+    --color-generation-1: #5c2a35;
+    --color-generation-2: #5e3d1f;
+    --color-generation-3: #564b17;
+    --color-generation-4: #2e4d2a;
+    --color-generation-5: #1f4b4a;
+    --color-generation-6: #24436a;
+    --color-generation-7: #40356a;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+/* Controls repeated across every page. */
+@layer components {
+  .panel {
+    @apply rounded-2xl bg-surface;
+  }
+
+  .input {
+    @apply rounded-xl border border-line bg-surface px-3 py-2.5 focus:outline-2 focus:outline-offset-1 focus:outline-accent;
+  }
+
+  .button {
+    @apply mt-4 cursor-pointer rounded-full bg-accent px-5 py-2.5 font-bold text-on-accent disabled:cursor-progress disabled:opacity-60;
+  }
+
+  .button-link {
+    @apply mt-1 cursor-pointer font-bold text-accent disabled:cursor-progress disabled:opacity-60;
+  }
+
+  /* A round button floating over a drawing, such as the zoom of the tree. */
+  .graph-control {
+    @apply grid size-10 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink shadow-sm hover:border-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  /* A choice among a few, such as a period: the one chosen is filled with ink. */
+  .pill {
+    @apply cursor-pointer rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm whitespace-nowrap hover:border-muted aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:font-bold aria-pressed:text-surface;
+  }
+}

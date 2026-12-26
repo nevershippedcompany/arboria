@@ -1,0 +1,82 @@
+<div class="absolute top-3 z-10 flex flex-col gap-1.5" [style.right.px]="coveredRight() + 12" role="toolbar" aria-label="Contrôles de l’arbre" aria-orientation="vertical">
+  <button type="button" class="graph-control" (click)="zoomBy(1.4)" aria-label="Zoomer"><app-icon [icon]="icons.Plus" /></button>
+  <button type="button" class="graph-control" (click)="zoomBy(1 / 1.4)" aria-label="Dézoomer"><app-icon [icon]="icons.Minus" /></button>
+  <button type="button" class="graph-control" (click)="fit()" aria-label="Ajuster à la fenêtre" title="Ajuster à la fenêtre"><app-icon [icon]="icons.Expand" /></button>
+  <button type="button" class="graph-control" (click)="centerOnSelected()" [disabled]="!selectedId()" aria-label="Recentrer sur la fiche ouverte"><app-icon [icon]="icons.LocateFixed" /></button>
+  <button type="button" class="graph-control" (click)="fullScreenToggled.emit()" [attr.aria-label]="isFullScreen() ? 'Quitter le plein écran' : 'Plein écran'"
+    [title]="isFullScreen() ? 'Quitter le plein écran (Échap)' : 'Plein écran'"><app-icon [icon]="isFullScreen() ? icons.Minimize : icons.Maximize" /></button>
+</div>
+<p class="pointer-events-none absolute bottom-3 left-3 z-10 rounded-full bg-surface/90 px-2.5 py-1 text-xs text-muted" aria-live="polite">{{ scalePercent() }} %</p>
+
+<svg #viewport class="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing" role="group"
+  [attr.aria-label]="'Arbre généalogique, ' + layout().people.length + ' fiches. Flèches pour se déplacer de parent à enfant, Entrée pour ouvrir une fiche.'">
+  <g [attr.transform]="transform().toString()">
+    <g fill="none" aria-hidden="true">
+      @for (stem of layout().stems; track stem.childId) {
+        <path [attr.d]="stem.path" class="stroke-line" stroke-width="2" />
+      }
+      @for (union of layout().unions; track union.id) {
+        <path [attr.d]="union.path" class="stroke-line" stroke-width="2" />
+      }
+      @for (line of layout().parentages; track line.parentage.id) {
+        @let style = lineStyle(line);
+        <path [attr.d]="line.path" [class]="stroke(style)" stroke-width="2.25" stroke-linecap="round"
+          [attr.stroke-dasharray]="style.dash || null" />
+      }
+    </g>
+    @if (layout().isolatedTop; as top) {
+      <text x="24" [attr.y]="top - 14" class="fill-muted text-[13px] font-bold" aria-hidden="true">{{ isolatedLabel }}</text>
+    }
+    @for (node of layout().people; track node.person.id) {
+      @let selected = node.person.id === selectedId();
+      <g class="cursor-pointer outline-none [&:focus-visible>rect]:stroke-accent [&:focus-visible>rect]:stroke-[3]" role="button"
+        [attr.data-person]="node.person.id" [attr.opacity]="isFaded(node) ? 0.3 : null"
+        [attr.tabindex]="node.person.id === tabStop() ? 0 : -1"
+        [attr.aria-label]="describe(node)" [attr.aria-pressed]="selected"
+        [attr.transform]="'translate(' + (node.x - nodeWidth / 2) + ',' + (node.y - nodeHeight / 2) + ')'"
+        (click)="open(node.person.id)" (keydown)="onKey($event, node.person.id)" (focus)="focusedId.set(node.person.id)">
+        <rect [attr.width]="nodeWidth" [attr.height]="nodeHeight" rx="14"
+          [class]="selected ? 'fill-accent stroke-accent' : node.person.id === rootId() ? 'fill-surface stroke-accent' : node.isPerson ? 'fill-surface stroke-line' : 'fill-page stroke-muted'"
+          [attr.stroke-width]="node.person.id === rootId() ? 3 : selected ? 2 : 1.5" [attr.stroke-dasharray]="node.isPerson ? null : '5 4'" />
+        @if (!node.isPerson) {
+          <rect x="5" y="5" [attr.width]="nodeWidth - 10" [attr.height]="nodeHeight - 10" rx="10" fill="none"
+            [class]="selected ? 'stroke-on-accent' : 'stroke-line'" stroke-width="1" />
+        }
+        @if (surnameFill(node); as fill) {
+          <!-- Inside the outline, which tells the open and the central records. -->
+          <path data-surname [attr.d]="'M9,3 A12,12 0 0 0 2,14 V' + (nodeHeight - 14) + ' A12,12 0 0 0 9,' + (nodeHeight - 3) + ' Z'" [class]="fill" />
+        }
+        @let lines = nameLines(node);
+        @let subtitleText = subtitle(node);
+        <text x="14" [attr.y]="subtitleText ? (lines.length > 1 ? 19 : 25) : (lines.length > 1 ? 25 : 34)"
+          class="text-[13px] font-bold" [class]="selected ? 'fill-on-accent' : 'fill-ink'" [class.italic]="!node.isPerson">
+          @for (line of lines; track $index) {
+            <tspan x="14" [attr.dy]="$index === 0 ? 0 : 16">{{ line }}</tspan>
+          }
+        </text>
+        @if (subtitleText) {
+          <text x="14" [attr.y]="lines.length > 1 ? 52 : 44" class="text-[11px]" [class]="selected ? 'fill-on-accent' : 'fill-muted'">{{ subtitleText }}</text>
+        }
+      </g>
+      @if (canCenterOn(node.person.id)) {
+        <!-- Like the branches below: a button apart from the card, whose key is C. -->
+        <g class="group cursor-pointer outline-none" role="button" tabindex="-1" [attr.data-center]="node.person.id" [attr.aria-label]="'Centrer l’arbre sur ' + node.person.name"
+          [attr.transform]="'translate(' + (node.x - nodeWidth / 2 + 28) + ',' + (node.y - nodeHeight / 2 - 7) + ')'" (click)="rootChosen.emit(node.person.id)">
+          <title>Centrer ici</title>
+          <circle r="13" class="fill-page stroke-line group-hover:stroke-accent" stroke-width="1.5" />
+          <path d="M5,0 A5,5 0 1 1 -5,0 A5,5 0 1 1 5,0 M0,-8 V-3 M0,8 V3 M-8,0 H-3 M8,0 H3" fill="none" class="stroke-muted group-hover:stroke-accent" stroke-width="1.5" stroke-linecap="round" />
+        </g>
+      }
+      @for (branch of branches().get(node.person.id); track branch.direction) {
+        <!-- Apart from the card, which is a button already; the keyboard has Shift and the arrows instead. -->
+        <g class="cursor-pointer outline-none" role="button" tabindex="-1" [attr.data-branch]="node.person.id" [attr.data-direction]="branch.direction"
+          [attr.aria-label]="branchLabel(branch) + ', ' + node.person.name"
+          [attr.transform]="'translate(' + (node.x + branchLeft) + ',' + (node.y + branchTops[branch.direction]) + ')'" (click)="toggleBranch(node.person.id, branch.direction)">
+          <title>{{ branchLabel(branch) }}</title>
+          <rect [attr.width]="branchWidth" height="24" rx="12" class="fill-page stroke-accent" stroke-width="1.5" />
+          <text [attr.x]="branchWidth / 2" y="16.5" text-anchor="middle" class="fill-accent text-[12px] font-bold">{{ branch.isUnfolded ? '−' : '+' + branch.hidden }}</text>
+        </g>
+      }
+    }
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "/config.json": {
+    "target": "http://localhost:5287",
+    "secure": false
+  }
+}

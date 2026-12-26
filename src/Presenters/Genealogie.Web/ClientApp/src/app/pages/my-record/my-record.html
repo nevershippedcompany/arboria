@@ -1,0 +1,66 @@
+<main class="panel w-full max-w-md p-8">
+  <h1 class="mb-4 text-3xl font-extrabold tracking-tight">Votre fiche</h1>
+  <p class="text-muted">
+    @if (isNameKnown) { Bienvenue {{ recordForm.givenName().value() }} ! }
+    Vous êtes la première personne de votre arbre. Encore quelques détails pour compléter votre fiche.
+  </p>
+
+  <form [formRoot]="recordForm" class="mt-4 flex flex-col gap-2">
+    @if (!isNameKnown) {
+      <label class="mt-2 font-semibold" for="given-name">Prénom</label>
+      <input class="input" id="given-name" [formField]="recordForm.givenName" autocomplete="given-name" />
+      @if (recordForm.givenName().touched() && recordForm.givenName().invalid()) {
+        <p class="text-danger">Saisissez votre prénom (49 caractères maximum).</p>
+      }
+      <label class="mt-2 font-semibold" for="surname">Nom</label>
+      <input class="input" id="surname" [formField]="recordForm.surnameInUse" autocomplete="family-name" />
+      @if (recordForm.surnameInUse().touched() && recordForm.surnameInUse().invalid()) {
+        <p class="text-danger">Saisissez votre nom (49 caractères maximum).</p>
+      }
+    }
+
+    <fieldset class="mt-2" aria-describedby="birth-surname-hint">
+      <legend class="font-semibold">Quel est votre nom de naissance ?</legend>
+      <p id="birth-surname-hint" class="mt-1 text-sm text-muted">Celui que vous portiez avant un éventuel mariage, par exemple votre nom de jeune fille.</p>
+      <label class="mt-2 flex cursor-pointer items-center gap-2">
+        <input class="size-4 shrink-0 accent-accent" type="radio" value="same" [formField]="recordForm.isSurnameAtBirth" />
+        <span class="min-w-0 break-words">{{ isNameKnown ? recordForm.surnameInUse().value() : 'Le même' }}</span>
+      </label>
+      <label class="mt-2 flex cursor-pointer items-center gap-2">
+        <input class="size-4 shrink-0 accent-accent" type="radio" value="other" [formField]="recordForm.isSurnameAtBirth" /> Un autre nom
+      </label>
+      <label class="mt-2 flex cursor-pointer items-center gap-2">
+        <input class="size-4 shrink-0 accent-accent" type="radio" value="unknown" [formField]="recordForm.isSurnameAtBirth" /> Je ne sais pas, ou je préfère ne pas le dire
+      </label>
+    </fieldset>
+    @if (!recordForm.surnameAtBirth().hidden()) {
+      <label class="mt-2 font-semibold" for="surname-at-birth">Votre nom de naissance</label>
+      <input class="input" id="surname-at-birth" [formField]="recordForm.surnameAtBirth" autocomplete="off" aria-describedby="surname-at-birth-hint" />
+      <p id="surname-at-birth-hint" class="text-sm text-muted">Il servira pour votre fiche. Le nom de votre compte ne change pas.</p>
+      @if (recordForm.surnameAtBirth().touched() && recordForm.surnameAtBirth().invalid()) {
+        <p class="text-danger">Saisissez votre nom de naissance (100 caractères maximum).</p>
+      }
+    }
+    @if (recordForm.isSurnameAtBirth().value() === 'unknown') {
+      <p class="text-sm text-muted">Pas de souci : votre fiche sera au nom que vous utilisez.</p>
+    }
+
+    <label class="mt-2 font-semibold" for="other-given-names">Autres prénoms <span class="text-sm font-normal text-muted">(facultatif)</span></label>
+    <input class="input" id="other-given-names" [formField]="recordForm.otherGivenNames" autocomplete="off" aria-describedby="other-given-names-hint" />
+    <p id="other-given-names-hint" class="text-sm text-muted">Dans l’ordre de l’état civil, séparés par des espaces.</p>
+
+    <label class="mt-2 font-semibold" for="birth-date">Date de naissance <span class="text-sm font-normal text-muted">(facultatif)</span></label>
+    <input class="input" id="birth-date" type="date" [formField]="recordForm.birthDate" autocomplete="bday" />
+
+    <label class="mt-2 font-semibold" for="birthplace">Commune de naissance <span class="text-sm font-normal text-muted">(facultatif)</span></label>
+    <app-commune-field inputId="birthplace" [formField]="recordForm.birthplace" />
+
+    @if (store.error(); as message) {
+      <p class="mt-2 text-danger" role="alert">{{ message }}</p>
+    }
+
+    <button type="submit" class="button" [disabled]="store.pending()">{{ store.pending() ? 'Création…' : 'Créer ma fiche' }}</button>
+    <a class="button-link text-center" routerLink="/">Plus tard</a>
+    <p class="mt-2 text-center text-sm text-muted">Visible par vous, et par les personnes avec qui vous partagez votre arbre.</p>
+  </form>
+</main>

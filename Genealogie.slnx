@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Business/">
+    <Project Path="src/Business/Genealogie.Application/Genealogie.Application.csproj" />
+    <Project Path="src/Business/Genealogie.Domain/Genealogie.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/Genealogie.Infrastructure/Genealogie.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Presenters/">
+    <Project Path="src/Presenters/Genealogie.Api/Genealogie.Api.csproj" />
+    <Project Path="src/Presenters/Genealogie.Cli/Genealogie.Cli.csproj" />
+    <Project Path="src/Presenters/Genealogie.Web/Genealogie.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/Business/">
+    <Project Path="tests/Business/Genealogie.Application.Tests/Genealogie.Application.Tests.csproj" />
+    <Project Path="tests/Business/Genealogie.Domain.Tests/Genealogie.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Infrastructure/">
+    <Project Path="tests/Infrastructure/Genealogie.Infrastructure.Tests/Genealogie.Infrastructure.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Presenters/">
+    <Project Path="tests/Presenters/Genealogie.Api.Tests/Genealogie.Api.Tests.csproj" />
+    <Project Path="tests/Presenters/Genealogie.Cli.Tests/Genealogie.Cli.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,37 @@
+# Runs the application locally for testing: http://localhost:5287
+#
+# The API runs in the Development environment: one-time codes are not emailed but written to its logs
+# (docker compose logs -f api), and personal data is stored in clear. Never use this setup in production:
+# compose.production.yaml is the deployment.
+name: genealogie
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/Presenters/Genealogie.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set an isolated JWT key}
+      EmailFingerprint__Key: ${EMAIL_FINGERPRINT_KEY:?Set an isolated email fingerprint key}
+      PersonalData__Encryption__MasterKey: ${PERSONAL_DATA_MASTER_KEY:?Set an isolated personal data master key}
+    ports:
+      - "127.0.0.1:5276:8080"
+    volumes:
+      - api-data:/app/data
+
+  web:
+    build:
+      context: .
+      dockerfile: src/Presenters/Genealogie.Web/Dockerfile
+    environment:
+      # The web host relays /api to the API, so the client calls its own origin.
+      Api__Url: http://api:8080
+      Client__ApiUrl: http://localhost:5287
+    ports:
+      - "127.0.0.1:5287:8080"
+    depends_on:
+      - api
+
+volumes:
+  api-data:

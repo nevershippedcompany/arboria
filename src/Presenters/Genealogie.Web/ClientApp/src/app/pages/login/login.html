@@ -1,0 +1,34 @@
+<main class="w-full max-w-md panel p-8">
+  <h1 class="mb-4 text-3xl font-extrabold tracking-tight">Connexion</h1>
+
+  @if (awaitingCode()) {
+    <app-code-step
+      [email]="auth.verification()!.email"
+      [verificationId]="auth.verification()!.verificationId"
+      [pending]="auth.pending()"
+      [error]="auth.error()"
+      (confirmed)="auth.confirmCode($event)"
+      (restarted)="auth.restart()"
+    />
+  } @else {
+    <form [formRoot]="loginForm" class="flex flex-col gap-2">
+      <p class="text-muted">Utilisez l’adresse email de votre compte.</p>
+
+      <label class="mt-2 font-semibold" for="email">Adresse email</label>
+      <input class="input" id="email" type="email" [formField]="loginForm.email" autocomplete="email" autofocus />
+      @if (loginForm.email().touched() && loginForm.email().invalid()) {
+        <p class="text-danger">Saisissez une adresse email valide.</p>
+      }
+
+      @if (auth.error(); as message) {
+        <p class="mt-2 text-danger" role="alert">{{ message }}</p>
+      }
+
+      <button type="submit" class="button" [disabled]="auth.pending()">
+        {{ auth.pending() ? 'Envoi…' : 'Demander un code' }}
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-muted">Pas encore de compte ? <a class="text-accent underline" routerLink="/register" [queryParams]="{ returnUrl: returnUrl() }">Inscrivez-vous</a></p>
+  }
+</main>

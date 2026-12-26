@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>genealogie</AssemblyName>
+    <RootNamespace>Genealogie.Cli</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>genealogie</ToolCommandName>
+    <PackageId>Genealogie.Cli</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Business\Genealogie.Application\Genealogie.Application.csproj" />
+    <PackageReference Include="ModelContextProtocol" Version="2.2.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="System.CommandLine" Version="2.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Genealogie.Cli.Tests" />
+  </ItemGroup>
+
+</Project>

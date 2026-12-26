@@ -1,0 +1,25 @@
+<Project>
+  <!--
+    Shared build settings for every project in the solution.
+    Per-project .csproj files intentionally omit TargetFramework / Nullable /
+    ImplicitUsings so this file is the single source of truth. Override here, not
+    in individual projects, to keep the solution consistent.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Warnings are bugs you haven't noticed yet. Fail the build on them so
+         they can't accumulate. Loosen per-project only with a clear reason. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Required so style analyzers like IDE0005 (unused usings) run on build.
+         Without it, enabling those analyzers fails the build with a config error. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- ...but don't force an XML doc comment on every public member. CS1591 is
+         noise for a fresh skeleton; suppress it while keeping the rest strict. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
